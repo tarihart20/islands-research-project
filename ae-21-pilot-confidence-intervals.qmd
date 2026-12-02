@@ -1,0 +1,221 @@
+---
+title: "AE 21: Your Pilot Data, Confidence Intervals"
+subtitle: "Intervals, plausible values, and planning your full study"
+editor: visual
+format:
+  html:
+    embed-resources: true
+    include-in-header:
+      text: |
+        <style>
+        /* Exercise / answer boxes. Canonical source: style/exercise-boxes.css
+           in the course repo — copy from there if this ever drifts. */
+        body { counter-reset: exercise; }
+        .exercise, .answer {
+          border-left: 4px solid #533860;
+          padding: .6em 1em;
+          margin: 1em 0;
+          border-radius: 4px;
+        }
+        .exercise { background: #f2eef5; }
+        .exercise::before {
+          counter-increment: exercise;
+          content: "Exercise " counter(exercise);
+          display: block;
+          font-weight: 700;
+          color: #533860;
+          text-transform: uppercase;
+          letter-spacing: .04em;
+          font-size: .85em;
+          margin-bottom: .35em;
+        }
+        .answer {
+          background: transparent;
+          border-left-color: #a49363;
+          border-left-style: dashed;
+          min-height: 3.5em;
+        }
+        .answer::before {
+          content: "Your answer";
+          display: block;
+          font-weight: 700;
+          color: #8a7a4f;
+          text-transform: uppercase;
+          letter-spacing: .04em;
+          font-size: .85em;
+          margin-bottom: .35em;
+        }
+        .quarto-dark .exercise {
+          background: rgba(255, 255, 255, .08);
+          border-left-color: #FFCB70;
+        }
+        .quarto-dark .exercise::before {
+          color: #FFCB70;
+        }
+        .quarto-dark .answer::before {
+          color: #ffd283;
+        }
+        </style>
+---
+
+::: callout-important
+- Open [RStudio](https://rstudio.collegeofidaho.edu/) and create a subfolder in your AE folder called "AE-21".
+- Go to the assignment for this activity in [Canvas](https://cofi.instructure.com/courses/18743/assignments/245601) to get started.
+- Upload the `ae-21-pilot-confidence-intervals.qmd` file into the folder you just created.
+:::
+
+## Intro
+
+A p-value tells you whether a coefficient could be 0, but not **how big** the effect is or how precisely you have measured it. Today you build **confidence intervals** for your pilot data, and ask whether your pilot is precise enough to plan your full study.
+
+## Part 0: Bring your work forward
+
+::: exercise
+Open your `ae-19-pilot-t-tests.qmd` (and `ae-20-pilot-f-tests.qmd` if you want your notes). **Copy and paste** the code you need into the chunks below, so you can keep working with your pilot data. You need:
+
+- the `read_csv()` call (with your published link) and any `factor()` cleaning,
+- `simple_fit` (`y ~ x1`), `add_fit` (`y ~ x1 + x2`), and `int_fit` (`y ~ x1 * x2`).
+
+Run the chunks and confirm that the models fit with no errors.
+:::
+
+::: answer
+```{r load-packages}
+#| message: false
+library(tidyverse)
+library(ggformula)
+library(broom)
+library(knitr)
+library(janitor)
+```
+
+```{r load-data}
+#| message: false
+# Paste your read_csv() link and factor() cleaning code from AE 19 here
+pilot <- read_csv("c:/Users/Saw_e/Documents/School Fa 2026/Math 2025 fa 2026/Data/Islands Project 2026 - Updated run times.csv")
+
+pilot <- pilot |>
+  clean_names() |>
+  rename(
+    height = height_in_cm,
+    num_kids = number_of_kids,
+    pre_5k = pre_test_5k_time,
+    post_5k = post_5k_time
+  ) |>
+  mutate(
+    sex = factor(sex),
+    assignment = relevel(factor(assignment), ref = "Control")
+  )
+
+glimpse(pilot)
+```
+
+```{r refit-models}
+# Paste your simple_fit, add_fit, and int_fit code from AE 19 here
+simple_fit <- lm(improvement ~ assignment, data = pilot)
+add_fit <- lm(improvement ~ assignment + age, data = pilot)
+int_fit <- lm(improvement ~ assignment * age, data = pilot)
+
+tidy(simple_fit)
+tidy(add_fit)
+tidy(int_fit)
+```
+:::
+
+## Part 1: Confidence intervals
+
+::: exercise
+Get the 95% confidence interval for every coefficient in `simple_fit` and `add_fit`, using `tidy(fit, conf.int = TRUE)`. Interpret the interval for your **primary variable** in `add_fit` in context. Does the interval agree with the p-value from AE 19 (is 0 inside or outside)?
+:::
+
+::: answer
+```{r conf-int}
+tidy(simple_fit, conf.int = TRUE)
+tidy(add_fit, conf.int = TRUE)
+```
+For assignment our confidencie intervals are as follows: Caffine {-1.69, 2.01}, Music {-0.830, 2.86}. This means that we are 95% confident that the true change in 5k time for the caffine group is between -1.69 and 2.01 seconds and for the music group is between -0.830 and 2.86 seconds. Both of these confidence intervals include 0 which means we cannot reject the null hypothisis that there is no difference in imporvement in 5k time compared to the control group. This agrees with the p-values from AE 19 which were both greater than 0.05.
+:::
+
+::: exercise
+Compare the interval for your primary variable in `simple_fit` and in `add_fit`. Did the estimate move? Did the width change? Explain why.
+:::
+
+::: answer
+For simple fit we have:
+
+- Caffine: {-1.59, 1.99}, estimate 0.200
+- Music: {-0.813, 2.77}, estimate 0.98
+
+For add_fit we have:
+
+- Caffine: {-1.69, 2.01}, estimate 0.161
+- Music: {-0.830, 2.86}, estimate 1.01
+
+The estimate for caffine decreased by 0.039 and the estimate for music increased by 0.03. The width of the caffine interval increased by 0.12 and the width of music increased by 0.107. This is because we are now holding age constant which allows us to have a more precise estimate of the effect of consumtion on 5k time. The width increases because we now have more variability in our model since age is now a variable.
+
+:::
+
+## Part 2: The confidence level
+
+::: exercise
+Get the interval for `add_fit` at the 90% and 99% confidence levels by adding `conf.level = 0.90` (or `0.99`) to `tidy()`. How does the width of the interval for your primary variable change as the confidence level goes up? Why is there a trade-off?
+:::
+
+::: answer
+```{r conf-level}
+tidy(add_fit, conf.int = TRUE, conf.level = 0.90)
+tidy(add_fit, conf.int = TRUE, conf.level = 0.99)
+```
+90%: caffine {-1.37, 1.70}, music {-0.516, 2.54}
+99%: caffine {-2.13, 2.45}, music {-1.03, 3.05}
+the width goes from the width increases by 1.51 for caffine and 1.024 for music when going from 90% to 99%. The width increases as the confidence level increases as our calculation is more precies. The trade off is that we are less confident that we are able to capture the true effect of the test.
+:::
+
+::: exercise
+A classmate says, "There is a 95% chance that the true effect is in my interval." What is wrong with that statement? What is a correct interpretation?
+:::
+
+::: answer
+The statement is wrong as to actually measue the effect we must find an interval that is signigicant. A correct interpretation is that we are 95% confident the the effect is in the interval we calculated.  
+:::
+
+## Part 3: Prediction intervals
+
+::: exercise
+Pick values of your predictors for one **new** observation (for example, a typical islander). Use `predict()` on `add_fit` to get both a confidence interval for the **mean** response and a prediction interval for **one new** response at those values. Put the new values in `new_obs`, using the same variable names as your model.
+:::
+
+::: answer
+```{r predict}
+new_obs <- tibble( assignment = "Music", age = 56)   # fill in values for your variables, don't forget to change the variable names so that they match your variables exactly
+
+predict(add_fit, newdata = new_obs, interval = "confidence")
+predict(add_fit, newdata = new_obs, interval = "prediction")
+```
+T
+:::
+
+::: exercise
+Both intervals are centered at the same value. Why is the prediction interval wider? In the context of your study, when would you want each one? 
+:::
+
+::: answer
+
+:::
+
+## Part 4: Is the pilot precise enough?
+
+::: exercise
+What would it take to get a narrower interval in your full study (more islanders, less noise, or something else)? Use this to propose a rough sample size for your full study. This feeds into your Project 2: Power write-up.
+:::
+
+::: answer
+:::
+
+
+::: callout-important
+To submit the AE:
+
+- Render the document to produce the HTML with all of your work from today's class.
+- Upload your .qmd and .html files to the Canvas assignment.
+:::
