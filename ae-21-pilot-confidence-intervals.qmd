@@ -87,6 +87,7 @@ library(ggformula)
 library(broom)
 library(knitr)
 library(janitor)
+library(coursekata)
 ```
 
 ```{r load-data}
@@ -189,10 +190,19 @@ Pick values of your predictors for one **new** observation (for example, a typic
 ```{r predict}
 new_obs <- tibble( assignment = "Music", age = 56)   # fill in values for your variables, don't forget to change the variable names so that they match your variables exactly
 
-predict(add_fit, newdata = new_obs, interval = "confidence")
-predict(add_fit, newdata = new_obs, interval = "prediction")
+mean_pr<-predict(add_fit, newdata = new_obs, interval = "confidence")
+mean_pr
+
+one_pr<-predict(add_fit, newdata = new_obs, interval = "prediction")
+one_pr
+
+range_mean <- mean_pr[1, "upr"] - mean_pr[1, "lwr"]
+range_mean
+
+range_one <- one_pr[1, "upr"] - one_pr[1, "lwr"]
+range_one
 ```
-T
+
 :::
 
 ::: exercise
@@ -200,7 +210,7 @@ Both intervals are centered at the same value. Why is the prediction interval wi
 :::
 
 ::: answer
-
+The Prediction interval is the interval for one new observation this it must be wider as an interval for one observation must account for much more variability than the same interval for mean. We want the confience interval when we are looking for the mean response and the prediction interval when we are looking for the response of one new observation. 
 :::
 
 ## Part 4: Is the pilot precise enough?
@@ -210,6 +220,29 @@ What would it take to get a narrower interval in your full study (more islanders
 :::
 
 ::: answer
+```{r power}
+set.seed(2026)
+n_samp_1 <- c(6000)  # <- change me
+
+sim_1 <- do(1000) * {
+  fit <- lm(improvement ~ assignment + age, data = resample(pilot, n_samp_1))
+  tibble(d = coef(fit)[2] / sigma(fit), p.value = tidy(fit)$p.value[2])
+}
+
+mean(sim_1$d)
+tally(~ (p.value < 0.05), data = sim_1, format = "proportion")
+
+```
+To get a more narrow interval we must use more islanders. Using the power anaylsis from hw-07 the power to sample size follows:
+| sample size | power |
+|-------------|-------|
+| 30 | 0.05 |
+| 300 | 0.08 |
+| 3000 | 0.47 |
+| 6000 | 0.793 |
+| 8000 | 0.897 |
+
+So we can conclude that to get a more narrow interval and a power of about 80% we need to use about 6000 islanders.
 :::
 
 
