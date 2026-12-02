@@ -1,0 +1,268 @@
+---
+title: "AE 19: Your Pilot Data, Models and t-tests"
+subtitle: "Two explanatory variables, geometry, and individual p-values"
+editor: visual
+format:
+  html:
+    embed-resources: true
+    include-in-header:
+      text: |
+        <style>
+        /* Exercise / answer boxes. Canonical source: style/exercise-boxes.css
+           in the course repo — copy from there if this ever drifts. */
+        body { counter-reset: exercise; }
+        .exercise, .answer {
+          border-left: 4px solid #533860;
+          padding: .6em 1em;
+          margin: 1em 0;
+          border-radius: 4px;
+        }
+        .exercise { background: #f2eef5; }
+        .exercise::before {
+          counter-increment: exercise;
+          content: "Exercise " counter(exercise);
+          display: block;
+          font-weight: 700;
+          color: #533860;
+          text-transform: uppercase;
+          letter-spacing: .04em;
+          font-size: .85em;
+          margin-bottom: .35em;
+        }
+        .answer {
+          background: transparent;
+          border-left-color: #a49363;
+          border-left-style: dashed;
+          min-height: 3.5em;
+        }
+        .answer::before {
+          content: "Your answer";
+          display: block;
+          font-weight: 700;
+          color: #8a7a4f;
+          text-transform: uppercase;
+          letter-spacing: .04em;
+          font-size: .85em;
+          margin-bottom: .35em;
+        }
+        .quarto-dark .exercise {
+          background: rgba(255, 255, 255, .08);
+          border-left-color: #FFCB70;
+        }
+        .quarto-dark .exercise::before {
+          color: #FFCB70;
+        }
+        .quarto-dark .answer::before {
+          color: #ffd283;
+        }
+        </style>
+---
+
+::: callout-important
+- Open [RStudio](https://rstudio.collegeofidaho.edu/) and create a subfolder in your AE folder called "AE-19".
+- Go to the assignment for this activity in [Canvas](https://cofi.instructure.com/courses/18743/assignments/245381) to get started.
+- Upload the `ae-19-pilot-t-tests.qmd` file into the folder you just created.
+:::
+
+## Intro
+
+Over the next three lessons you will work with **your own data**: the pilot study you collected for Project 1.
+
+- **AE 19 (today):** publish your Google Sheet so R can read it, choose two explanatory variables, fit an additive model and an interaction model, describe what each looks like geometrically, and interpret the individual $t$-test p-values.
+- **AE 20:** test whole batches of coefficients with nested models and $F$-tests.
+- **AE 21:** turn your estimates into confidence intervals and ask whether your pilot is precise enough.
+
+Keep your code from each AE: you will **copy and paste** it into the next one.
+
+Your pilot has only about 20 islanders, so most of your p-values will likely not be significant. That is the point: it tells you what your full study needs to look like.
+
+## Part 0: Publish your Google Sheet as a CSV
+
+To read a Google Sheet straight into R, you first **publish** it as a CSV. Do this in your browser:
+
+1.  Make sure your sheet is **tidy**: one header row of variable names, one row per islander, no merged cells, notes, or blank rows.
+2.  In Google Sheets, click **File \> Share \> Publish to web**.
+3.  On the **Link** tab, change "Entire document" to the **tab that holds your data**.
+4.  Change "Web page" to **Comma-separated values (.csv)**.
+5.  Click **Publish** and confirm.
+6.  Copy the link. It should end in `output=csv`.
+7.  Keep "Automatically republish when changes are made" checked, so new islanders appear in R without republishing.
+
+::: callout-note
+Anyone with the link can read a published sheet. That is fine here because the islanders are fictional. Never publish a sheet with real personal information.
+:::
+
+::: exercise
+Paste your link into `read_csv()` (in quotes) and save the result as `pilot`. Use `glimpse()` to check the columns. How many islanders do you have? Which variables are numeric and which are categorical?
+:::
+
+::: answer
+```{r load-packages}
+#| message: false
+library(tidyverse)
+library(ggformula)
+library(broom)
+library(knitr)
+library(coursekata)
+library(janitor)
+```
+
+```{r load-data}
+#| message: false
+pilot <- read_csv("c:/Users/Saw_e/Documents/School Fa 2026/Math 2025 fa 2026/Data/Islands Project 2026 - Updated run times.csv")
+
+pilot <- pilot |>
+  clean_names() |>
+  rename(
+    height = height_in_cm,
+    num_kids = number_of_kids,
+    pre_5k = pre_test_5k_time,
+    post_5k = post_5k_time
+  )
+
+glimpse(pilot)
+```
+
+We have 6 islanders
+
+| category | numeric |
+|---|---|
+| sex | age |
+| assignment | num_kids |
+| | pre_5k |
+| | post_5 k|
+| | improvement |
+| | hight |
+:::
+
+::: exercise
+Convert each categorical variable you plan to use with `factor()` (inside `mutate()`). Check that a variable that should be numeric is not accidentally read in as text.
+:::
+
+::: answer
+```{r clean-data}
+pilot <- pilot |>
+  mutate(
+    sex = factor(sex),
+    assignment = relevel(factor(assignment), ref = "Control")
+  )
+```
+:::
+
+## Part 1: Choose your variables
+
+::: exercise
+Fill in the following for your study:
+
+- **Response** (numeric):
+- **Primary explanatory variable** (from your research question):
+- **Second explanatory variable** (one of your demographic variables):
+
+Why did you pick that second variable? Is it a possible **confounder** (related to both the primary variable and the response), or might it change the **effect** of the primary variable (an interaction)? Which case are you in: categorical + categorical, categorical + quantitative, or quantitative + quantitative?
+:::
+
+::: answer
+- Response: improvement
+- Primary explanatory variable: assignment
+- Second explanatory variable: age
+
+We picked age as many of the islanders are above the age of 40, 5/6 in the pilot study. This is a confounder as it related to the response as age will affect both endurance and speed. While not built into the study age could be related to assignment as youger islanders may be more likely to listen to music and consume caffine. We are in a categorical + quantitative case.
+:::
+
+::: exercise
+(Time Permitting) Make a plot of the response against your primary variable, with the second variable shown by color, a facet, or both. (Hints: for a categorical x use `gf_jitter()` or `gf_boxplot()`, for a quantitative x use `gf_point()`. If your second variable is quantitative, you can still color by it.) Describe what you see.
+:::
+
+::: answer
+```{r explore}
+
+```
+:::
+
+## Part 2: Fit three models
+
+::: exercise
+Fit three models and display each with `tidy()`. Replace `y`, `x1`, and `x2` with your variable names.
+
+- `simple_fit`: `y ~ x1`
+- `add_fit`: `y ~ x1 + x2` (additive)
+- `int_fit`: `y ~ x1 * x2` (with an interaction)
+
+How many coefficients does each model have? Write the fitted equation for `add_fit` and `int_fit`.
+:::
+
+::: answer
+```{r fit-models}
+simple_fit <- lm(improvement ~ assignment, data = pilot)
+add_fit <- lm(improvement ~ assignment + age, data = pilot)
+int_fit <- lm(improvement ~ assignment * age, data = pilot)
+
+tidy(simple_fit)
+tidy(add_fit)
+tidy(int_fit)
+```
+Simple fit has 2, add_fit has 3, int_fit has 5.
+
+add_fit: improvement = 4.65 + 0.161 * Caffine + 1.01  * Music + 0.0512 * age
+
+int_fit: improvement = 3.83 + 1.66 * Caffine + 1.32 * Music + 0.19 * age - 0.024 * (Caffine * age) - 0.004 * (Music * age)
+:::
+
+## Part 3: What do the models look like?
+
+::: exercise
+Describe, in words, what the **additive** model looks like geometrically, and what the **interaction** model looks like. Use the picture that matches your case:
+
+- **Two categorical:** parallel profiles vs. non-parallel profiles
+- **One of each:** parallel lines vs. a separate slope for each group
+- **Two quantitative:** a flat, tilted plane vs. a twisted surface
+
+What does your interaction model allow that your additive model does not?
+:::
+
+::: answer
+The additive model has one categorical variable and one quantitative variable. We will have one parallel line for each group in assignment (Control, Music, and Stimulant) with the slope being age. 
+
+The interaction model allows for each group to have a different slope for age allowing the affect of age to be different for each group. The additive model uses the same slope for age for each group.
+:::
+
+## Part 4: Interpreting the p-values
+
+::: exercise
+Look at the `p.value` column of `tidy(add_fit)`. Find the row (or rows) corresponding to your primary explanatory variable. State the null hypothesis that the p-value tests, in words and in context. (Remember that every test in a multiple regression is conditional: "holding the other variables in the model constant".)
+:::
+
+::: answer
+| var | p-val |
+|---|---|
+| Caffine | 0.859 |
+| Music | 0.269 |
+| age | 0.778 |
+
+Null hypothisis: There is no differenece in the improvement of 5k tim between those who didn't consume caffine and those who did before their second run, holding age constant.
+:::
+
+::: exercise
+Compare the p-value for your primary variable in `simple_fit` and in `add_fit`. Did it change? Why? What question is each p-value answering?
+:::
+
+::: answer
+| var |simple_fit | add_fit |
+|---|---|---|
+| Caffine | 0.821 | 0.859 |
+| Music | 0.272 | 0.269 |
+
+There was a small change of about 5% in the p-value for caffine and about 1% for music. The simple_fit p-value is testing the null hypothisis that there is no difference in the improvement of 5k time between those who didn't consume caffine and those who did before their second run, not holding age constant. The add_fit p-value is testing the null hypothisis that there is no differenece in the improvement of 5k tim between those who didn't consume caffine and those who did before their second run, holding age constant.
+
+:::
+
+::: callout-note
+Keep your `simple_fit`, `add_fit`, and `int_fit` code. In AE 20 you will paste it in again to test whole batches of coefficients.
+:::
+
+::: callout-important
+To submit the AE:
+
+- Render the document to produce the HTML with all of your work from today's class.
+- Upload your .qmd and .html files to the Canvas assignment.
+:::
