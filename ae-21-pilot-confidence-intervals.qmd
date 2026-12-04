@@ -134,6 +134,7 @@ Get the 95% confidence interval for every coefficient in `simple_fit` and `add_f
 tidy(simple_fit, conf.int = TRUE)
 tidy(add_fit, conf.int = TRUE)
 ```
+
 For assignment our confidencie intervals are as follows: Caffine {-1.69, 2.01}, Music {-0.830, 2.86}. This means that we are 95% confident that the true change in 5k time for the caffine group is between -1.69 and 2.01 seconds and for the music group is between -0.830 and 2.86 seconds. Both of these confidence intervals include 0 which means we cannot reject the null hypothisis that there is no difference in imporvement in 5k time compared to the control group. This agrees with the p-values from AE 19 which were both greater than 0.05.
 :::
 
@@ -153,7 +154,6 @@ For add_fit we have:
 - Music: {-0.830, 2.86}, estimate 1.01
 
 The estimate for caffine decreased by 0.039 and the estimate for music increased by 0.03. The width of the caffine interval increased by 0.12 and the width of music increased by 0.107. This is because we are now holding age constant which allows us to have a more precise estimate of the effect of consumtion on 5k time. The width increases because we now have more variability in our model since age is now a variable.
-
 :::
 
 ## Part 2: The confidence level
@@ -167,9 +167,8 @@ Get the interval for `add_fit` at the 90% and 99% confidence levels by adding `c
 tidy(add_fit, conf.int = TRUE, conf.level = 0.90)
 tidy(add_fit, conf.int = TRUE, conf.level = 0.99)
 ```
-90%: caffine {-1.37, 1.70}, music {-0.516, 2.54}
-99%: caffine {-2.13, 2.45}, music {-1.03, 3.05}
-the width goes from the width increases by 1.51 for caffine and 1.024 for music when going from 90% to 99%. The width increases as the confidence level increases as our calculation is more precies. The trade off is that we are less confident that we are able to capture the true effect of the test.
+
+90%: caffine {-1.37, 1.70}, music {-0.516, 2.54} 99%: caffine {-2.13, 2.45}, music {-1.03, 3.05} the width goes from the width increases by 1.51 for caffine and 1.024 for music when going from 90% to 99%. The width increases as the confidence level increases as our calculation is more precies. The trade off is that we are less confident that we are able to capture the true effect of the test.
 :::
 
 ::: exercise
@@ -177,7 +176,7 @@ A classmate says, "There is a 95% chance that the true effect is in my interval.
 :::
 
 ::: answer
-The statement is wrong as to actually measue the effect we must find an interval that is signigicant. A correct interpretation is that we are 95% confident the the effect is in the interval we calculated.  
+The statement is wrong as to actually measue the effect we must find an interval that is signigicant. A correct interpretation is that we are 95% confident the the effect is in the interval we calculated.
 :::
 
 ## Part 3: Prediction intervals
@@ -202,15 +201,14 @@ range_mean
 range_one <- one_pr[1, "upr"] - one_pr[1, "lwr"]
 range_one
 ```
-
 :::
 
 ::: exercise
-Both intervals are centered at the same value. Why is the prediction interval wider? In the context of your study, when would you want each one? 
+Both intervals are centered at the same value. Why is the prediction interval wider? In the context of your study, when would you want each one?
 :::
 
 ::: answer
-The Prediction interval is the interval for one new observation this it must be wider as an interval for one observation must account for much more variability than the same interval for mean. We want the confience interval when we are looking for the mean response and the prediction interval when we are looking for the response of one new observation. 
+The Prediction interval is the interval for one new observation this it must be wider as an interval for one observation must account for much more variability than the same interval for mean. We want the confience interval when we are looking for the mean response and the prediction interval when we are looking for the response of one new observation.
 :::
 
 ## Part 4: Is the pilot precise enough?
@@ -221,30 +219,27 @@ What would it take to get a narrower interval in your full study (more islanders
 
 ::: answer
 ```{r power}
-set.seed(2026)
-n_samp_1 <- c(6000)  # <- change me
+n_samp_1 <- c(4000)  # <- change me
 
 sim_1 <- do(1000) * {
-  fit <- lm(improvement ~ assignment + age, data = resample(pilot, n_samp_1))
+  fit <- lm(improvement ~ assignment, data = resample(pilot, n_samp_1))
   tibble(d = coef(fit)[2] / sigma(fit), p.value = tidy(fit)$p.value[2])
 }
 
 mean(sim_1$d)
 tally(~ (p.value < 0.05), data = sim_1, format = "proportion")
-
 ```
 To get a more narrow interval we must use more islanders. Using the power anaylsis from hw-07 the power to sample size follows:
-| sample size | power |
-|-------------|-------|
-| 30 | 0.05 |
-| 300 | 0.08 |
-| 3000 | 0.47 |
-| 6000 | 0.793 |
-| 8000 | 0.897 |
 
-So we can conclude that to get a more narrow interval and a power of about 80% we need to use about 6000 islanders.
+| n | p |
+|---|---|
+| 30 | 0.058 |
+| 300 | 0.107 |
+| 3000 | 0.643 |
+| 4000 | 0.802 |
+
+So we can conclude that to get a more narrow interval and a power of about 80% we need to use about 4000 islanders in our full study.
 :::
-
 
 ::: callout-important
 To submit the AE:
