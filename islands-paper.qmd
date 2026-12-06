@@ -1,0 +1,413 @@
+---
+title: "Is Caffeine or Music a better supplement to working out?"
+author: "Tari Hart and Sawyer Ellsworth"
+editor: visual
+format:
+  html:
+    embed-resources: true
+    include-in-header:
+      text: |
+        <style>
+        /* Exercise / answer boxes. Canonical source: style/exercise-boxes.css
+           in the course repo — copy from there if this ever drifts. */
+        body { counter-reset: exercise; }
+        .exercise, .answer {
+          border-left: 4px solid #533860;
+          padding: .6em 1em;
+          margin: 1em 0;
+          border-radius: 4px;
+        }
+        .exercise { background: #f2eef5; }
+        .exercise::before {
+          counter-increment: exercise;
+          content: "Exercise " counter(exercise);
+          display: block;
+          font-weight: 700;
+          color: #533860;
+          text-transform: uppercase;
+          letter-spacing: .04em;
+          font-size: .85em;
+          margin-bottom: .35em;
+        }
+        .answer {
+          background: transparent;
+          border-left-color: #a49363;
+          border-left-style: dashed;
+          min-height: 3.5em;
+        }
+        .answer::before {
+          content: "Your answer";
+          display: block;
+          font-weight: 700;
+          color: #8a7a4f;
+          text-transform: uppercase;
+          letter-spacing: .04em;
+          font-size: .85em;
+          margin-bottom: .35em;
+        }
+        .quarto-dark .exercise {
+          background: rgba(255, 255, 255, .08);
+          border-left-color: #FFCB70;
+        }
+        .quarto-dark .exercise::before {
+          color: #FFCB70;
+        }
+        .quarto-dark .answer::before {
+          color: #ffd283;
+        }
+        </style>
+---
+
+```{=html}
+<!--
+ISLANDS PAPER TEMPLATE
+Save this file as islands-paper.qmd in your RStudio Project folder and keep
+adding to the SAME file at every checkpoint. Delete these comments as you go.
+
+Checkpoint 1 (Nov 4):  Introduction + Methods (design, sampling, variables)
+Checkpoint 2 (Nov 11): Methods > Sample size
+Checkpoint 3 (Nov 18): Methods > Statistical analysis + first draft of Results
+Checkpoint 4 (Nov 30): Complete Results + Discussion (full draft)
+Checkpoint 5 (Finals): Revise using feedback, then turn the paper into your poster
+-->
+```
+
+```{r libraries}
+library(tidyverse)
+library(ggformula)
+library(broom)
+library(knitr)
+library(janitor)
+library(coursekata)
+```
+
+```{r import-and-clean-data}
+
+pilot <- read_csv("../data/islands-project.csv")
+
+pilot <- pilot |>
+  clean_names() |>
+  rename(
+    height = height_in_cm,
+    num_kids = number_of_kids,
+    pre_5k = pre_test_5k_time,
+    post_5k = post_5k_time
+  ) |>
+  mutate(
+    sex = factor(sex),
+    assignment = relevel(factor(assignment), ref = "Control")
+  )
+
+glimpse(pilot)
+```
+
+## Introduction
+
+We will be looking at endurance and what effect music and caffine have on the ability to run long distances. We know we can have the residents of the island listen to music for 10 minutes at a time as well as consume caffeine. After consumption we can have them run a 5k. We want to see if there is a correlation between stimulant consumption and speed to run a 5k. We hypothesize that there will be an increase in speed over time that is not negligible compared to just running without stimulation.
+
+## Methods
+
+We will randomly assign the 30 people into 3 groups (Stimulant, Music, and Control). All groups will run a 5k without doing anything beforehand to obtain a base case. The stimulant group will be given a stimulant to consume , the music group will listen to music for 10 minutes, and the control group will not be given any stimulants or music. All groups will run a 5k again. Then the difference between the base case and test case will be measured across all groups and compared.
+
+### Study design
+
+<!-- Checkpoint 1. Experimental or observational? Which design (RCT, cohort, case-control, cross-sectional)? Why? -->
+
+Our study will be an experimental study as we will be introducing either a stimulant(caffeine) or music. We will use a case-control study design as there will be three groups we will look at.
+
+### Participants and sampling
+
+<!-- Checkpoint 1. Target population, inclusion/exclusion criteria, how islanders were selected, randomization and blinding (if any). -->
+
+Our population is residents of the Ironbard island at helluland city. We will be looking at all islanders who are willing to be featured in our study. We will randomly generate 60 numbers within the range of all houses at the site (524) and select the first 30 who are willing to participate. We will go to each house one by one trying to obtain consent for the residents while collecting demograph information. When we incounter a house with multiple residents we will use the "coin flip" program to select a resident. Once we hit 30 willing participants, and have their demographic data, we will randomly assign them to 3 groups (Stimulant, Music, and Control) of 10 people each. The stimulant group will be given a stimulant to consume before running the 5k, the music group will listen to music for 10 minutes before running the 5k, and the control group will not be given any stimulants or music before running the 5k.
+
+```{r pickig-islanders}
+#| message: false
+set.seed(2026)
+
+n = 60 #number of islanders to select 
+land <- "ironbard" 
+city <- c("hofn", "vardo", "helvig", "blondous", "helluland", "bjurhom")#cities on ironbard
+ 
+sample(city, size = 1) #helluland
+
+houses <- 524 #number house houses at helluland
+
+samples <- sample(houses, n) |> #houses to survey
+     tidy() |>
+     kable()|>
+     print(n = 60)
+
+g = 2 #change for number of people in the house
+sample(1:g, 1) #pick the resident
+
+#random assignment
+groups <- sample(2:31)|>
+     split(rep(1:3, each = 10))
+
+groups
+```
+
+### Variables
+
+<!-- Checkpoint 1. Explanatory variable(s), numeric response, and at least 4 demographic variables (at least 2 numeric). Give definitions, units, and levels. -->
+
+Our explanatory variables are stimulant consumption and music consumption. Our numeric response is the time it takes to run a 5k. Our demographic variables are age, gender, height, and number of children. Age is measured in years, gender is male or female, height is measured in inches, and number of children is measured in number of children.
+
+### Sample size
+
+<!-- Checkpoint 2. Past tense. Power analysis from your pilot data, the sample size you chose and why, and whether the pilot data are included. -->
+
+```{r power-analysis}
+n_samp_1 <- c(4000)  # <- change me
+
+sim_1 <- do(1000) * {
+  fit <- lm(improvement ~ assignment, data = resample(pilot, n_samp_1))
+  tibble(d = coef(fit)[2] / sigma(fit), p.value = tidy(fit)$p.value[2])
+}
+
+mean(sim_1$d)
+tally(~ (p.value < 0.05), data = sim_1, format = "proportion")
+```
+
+<!-- Checkpoint 3. Past tense. Which model(s) did you fit and why? How did you check conditions and decide which variables to include? -->
+
+```{r models}
+simple_fit <- lm(improvement ~ assignment, data = pilot)
+add_fit <- lm(improvement ~ assignment + age, data = pilot)
+int_fit <- lm(improvement ~ assignment * age, data = pilot)
+
+tidy(simple_fit)
+tidy(add_fit)
+tidy(int_fit)
+```
+
+The model we used for the study was the int_fit model, a multiple regression model with the response variable being improvement and explanatory being assignment and age. We used this model as we believ that age is a large confounder.
+
+**WE MUST CHECK CONDITIONS AND SAY MORE ONE WHY WE CHOISE THIS MODEL**
+
+## Results
+
+```{=html}
+<!-- Checkpoint 3 (first draft) and Checkpoint 4 (complete).
+     - Describe your sample (table of summaries, demographic balance across groups)
+     - Plots and tables, each followed by text explaining it (no naked plots or tables)
+     - Your multiple regression model, with interpretation
+     - Conditions check -->
+```
+
+Write up: To study how music and caffeine can affect the speed of running a 5k we randomly selected 30 islanders from the Ironbard island at Hellulund city (the city was also randomly selected). Each islander was randomly assigned to one of three groups; Control, Caffine (100 mp pill), or Music (10 Minutes of Heavy Metal). We also collected demographic data on each islander. Refer to the table below for all demographic data collected.
+
+| Variable | Type        | Description    |
+|----------|-------------|----------------|
+| sex      | categorical | Male or Female |
+| age      | numeric     | Age in years   |
+| height   | numeric     | Height in cm   |
+| num_kids | numeric     | Number of cm   |
+
+Along with this demographic data we have 4 variable that are related to our study. These were variables collected through "tasks" on the islands website. Refer to the table below.
+
+| Variable | Type | Description |
+|------------------------|-------------------|-----------------------------|
+| assignment | categorical | Control, Caffine, or Music |
+| pre_5k | numeric | Time to run 5k before treatment (in minutes) |
+| post_5k | numeric | Time to run 5k after treatment (in minutes) |
+| improvement | numeric | Difference between pre_5k and post_5k (in minutes), More positive means a longer time |
+
+Next, we look at a introductory analysis of the data, finding the mean of all variables and the standard deviation and error of improvement (our response variable). We have also added a column for the number of members from both sexes per group.
+
+```{r stats}
+pilot |>
+     group_by(assignment) |>
+     summarise(
+          mean_improvement = mean(improvement),
+          sd_improvement = sd(improvement),
+          std_error_improvment = sd_improvement / sqrt(n()),
+          num_male = sum(sex == "Male"),
+          num_female = sum(sex == "Female"),
+          mean_age = mean(age),
+          mean_height = mean(height),
+          mean_num_kids = mean(num_kids),
+          mean_pre_5k = mean(pre_5k),
+          mean_post_5k = mean(post_5k)
+     ) |>
+     kable(digits = 3)
+```
+
+The most important column in this table is the mean_improvement. This shows us that that both test groups have higher mean improvements than the control group. Leading us to initally conclude there is actually a negative effect of music and caffeine on the speed of running a 5k.
+
+We also created 3 models to see how assignment and age affect improvement.
+
+First, our simple model. Here we can look at the effect of assignment on improvement. We can see three things. One, the estimate for caffine is 0.200 and the estimate for music is 0.98. This means that on average the caffine group is 0.2 minutes slower than control and the music group is 0.98 minutes slower than control. This matches our inital conclusion that both music and caffine have a negative effect on the speed of running a 5k. Two, the $R^2$ value is 0.049 or about 4.9% of the variation in improvement can be explained by assignment. This is a very low value and means that there are other factors that are affecting improvement that we have not accounted for.Finally, the p-values for both caffeine and music are much greater than 0.05 (Caffine = 0.82, Music = 0.27) and the confidence intervals both include 0 (Caffine = {-1.59, 1.99}, Music = {-0.81, 2.77}). This means that we cannot reject the null hypothesis that there is no difference in improvement in 5k time compared to the control group.
+
+```{r simple_model}
+simple_fit <- lm(improvement ~ assignment, data = pilot)
+simple_fit |>
+    tidy(conf.int = "true") |>
+    mutate(pre = glance(simple_fit)$r.squared) |>
+    kable()
+
+simp_plot <- gf_boxplot(improvement ~ assignment, fill = ~assignment,  data = pilot) |>
+  gf_labs(
+    title = "Improvement by Assignment",
+    x = "Assignment",
+    y = "Improvement (negative minutes)"
+
+  )
+  
+simp_plot
+```
+
+Second, our add_fit model. Here we can look at the effect of assignment and age on improvement. We can see three things. One, the estimate for caffine is 0.161 and the estimate for music is 1.01. This means that on average the caffine group is 0.161 minutes slower than control and the music group is 1.01 minutes slower than control. This matches our inital conclusion that both music and caffine have a negative effect on the speed of running a 5k. Two, the $R^2$ value is 0.052 or about 5.2% of the variation in improvement can be explained by assignment and age. This is a very low value and means that there are other factors that are affecting improvement that we have not accounted for.Finally, the p-values for both caffine and music are much greater than 0.05 (Caffine = 0.86, Music = 0.27) and the confidence intervals both include 0 (Caffine = {-1.69, 2.01}, Music = {-0.83, 2.86})This means that we cannot reject the null hypothisis that there is no difference in improvement in 5k time compared to the control group.
+
+```{r add_model}
+add_fit <- lm(improvement ~ assignment + age, data = pilot)
+add_fit |>
+    tidy(conf.int = "true") |>
+    mutate(pre = glance(add_fit)$r.squared) |>
+    kable()
+
+add_plot <- gf_point( improvement ~ age, color = ~ assignment, data = pilot) |>
+  gf_lm(.fitted ~ age, color = ~ assignment, data = augment(add_fit, pilot)) |>
+  gf_labs(
+    title = "Improvement by Age and Assignment",
+    x = "Age (years)",
+    y = "Improvement (negative minutes)",
+    color = "Assignment"
+  )
+add_plot
+```
+
+Lastly, our int_fit model. Here we can look at the effect of assignment and age on improvement as well as the interaction between assignment and age. We can see two things. One, we now have 4 estimates and p-values that are important to us. They follow:
+
+| term                  | estimate | p-value | confidence interval   |
+|-----------------------|----------|---------|-----------------------|
+| assignmentCaffine     | 1.66     | 0.63    | -5.3639819, 8.6741847 |
+| assignmentMusic       | 1.32     | 0.70    | -5.7079134, 8.3398888 |
+| assignmentCaffine:age | -0.024   | 0.66    | -0.1351399, 0.0871110 |
+| assignmentMusic:age   | -0.004   | 0.94    | -0.1227352, 0.1146360 |
+
+We gain a few things from this model. First, for the first time we see our hypothesis may be supported by our data. This is in the interaction terms. The estimate for assignmentCaffine:age is -0.024 and the estimate for assignmentMusic:age is -0.004. This means that as age increases, the effect of caffine and music on improvement increases (remember improvement is measured in negative minutes). This means that for older islanders, caffeine and music may have a positive effect on the speed of running a 5k. Second, we can see that the p-values for both interaction terms are still much greater than 0.05 (Caffine = 0.66, Music = 0.94) and the confidence intervals, while now much smaller, both still include 0 (Caffine = {-0.14, 0.09}, Music = {-0.12, 0.11}). This means that we cannot reject the null hypothisis that there is no difference in improvement in 5k time compared to the control group. We also see that the $R^2$ value is 0.065 or about 6.5% of the variation in improvement can be explained by assignment, age, and the interaction between assignment and age. This is a very low value and means that there are other factors that are affecting improvement that we have not accounted for.
+
+```{r int_model}
+int_fit <- lm(improvement ~ assignment * age, data = pilot)
+int_fit |>
+    tidy(conf.int = "true") |>
+    mutate(pre = glance(int_fit)$r.squared) |>
+    kable()
+
+int_plot <- gf_point(improvement ~ age, color = ~ assignment, data = pilot) |>
+     gf_lm() |>
+     gf_labs(
+          title = "Improvement by Age and Assignment",
+          x = "Age (years)",
+          y = "Improvement (negative minutes)",
+          color = "Assignment"
+     )
+int_plot
+```
+
+simple_fit is nested in add_fit which adds the coefficient age to the simple_fit.
+
+add_fit is nested in int_fit which adds 2 interactive terms to add_fit.
+
+```{r anova-second-variable}
+anova(simple_fit, add_fit, int_fit)
+```
+
+So, there is no linear relationship between exercise improvement and either of our variables: assignment and age.
+
+| model                   | F      | P     |
+|-------------------------|--------|-------|
+| add_fit over simple_fit | 0.0759 | 0.785 |
+| int_fit over add_fit    | 0.166  | 0.848 |
+
+When comparing the add_fit model to the simple_fit model, we test $H_0: \beta_3 = 0$, where $\beta_3$ is the coefficient for age. This tests whether age has any relationship with improvement after accounting for assignment. Our F-statistic is 0.0759 and our p-value is 0.785. Because our p-value is greater than 0.05 (and our F-statistic is less than 1), we fail to reject the null hypothesis and find no statistically significant evidence that adding age improves the model.
+
+When comparing the int_fit model to the add_fit model, we test $H_0: \beta_4 = \beta_5 = 0$, where $\beta_4$ is the coefficient for the Caffeine and age interaction and $\beta_5$ is the coefficient for the Music and age interaction. This tests whether the effect of assignment on improvement depends on age. Our \$-statistic is 0.166 and our p-value is 0.848. Because our p-value is greater than 0.05 (and our F-statistic is less than 1), we fail to reject the null hypothesis and conclude there is no evidence that the effect of caffeine or music differs by age. Because neither age nor the interaction terms improve the model, we select simple_fit as our final model.
+
+| sample size | power |
+|-------------|-------|
+| 30          | 0.058 |
+| 300         | 0.107 |
+| 3000        | 0.643 |
+| 4000        | 0.802 |
+
+So we can conclude that to get a more narrow interval and a power of about 80% we need to use about 4000 islanders in our full study.
+
+Now we must check our multiple regression model conditions. We will look at linearity, equal variance, normality, and independence.
+
+**Linearity**:
+
+```{r linearity and equal variance}
+gf_point(.resid ~ assignment, data = augment(simple_fit, pilot)) |>
+  gf_hline(yintercept = 0) |>
+  gf_labs(
+    title = "Residuals vs Fitted",
+    x = "Fitted Values",
+    y = "Residuals"
+  )
+
+gf_boxplot(.resid ~ assignment, fill = ~assignment, data = augment(simple_fit, pilot)) |>
+  gf_hline(yintercept = 0) |>
+  gf_labs(
+    title = "Residuals vs Fitted",
+    x = "Fitted Values",
+    y = "Residuals"
+  )
+```
+
+Looking at the residuals vs fitted plot and the boxplot of residuals we can see that there is no clear pattern in the residuals. We also see no fan shape. This lets us conclude that the linearity and equal variance conditions are met.
+
+**Normality**:
+
+```{r normality}
+gf_histogram(~ .resid, bins = 10, data = augment(simple_fit, pilot)) |>
+  gf_labs(
+    title = "Histogram of Residuals",
+    x = "Residuals",
+    y = "Count"
+  )
+
+gf_qq(~ .resid, data = augment(simple_fit, pilot)) |>
+  gf_qqline() |>
+  gf_labs(
+    title = "Q-Q Plot of Residuals",
+    x = "Theoretical Quantiles",
+    y = "Residuals"
+  )
+```
+
+Looking at the histogram of residuals and the Q-Q plot we can see that the residuals are roughly normally distributed. This lets us conclude that the normality condition is met.
+
+**Independence**: We can conclude that the independence condition was not met as islanders were selected from the same city and may have had similar lifestyles.
+
+## Discussion
+
+```{=html}
+<!-- Checkpoint 4.
+     - Restate your question and the main result. Do the data support your hypothesis?
+     - Interpret the key coefficients in context
+     - Limitations: sampling and generalizability, randomization and causal claims, sample size, missing variables
+     - Future work -->
+```
+
+Circling back to the main objective of our research, we wanted to find whether caffeine or music was a better supplement to physical endurance. From our results, we see that neither is a better supplement and that our control group had the best mean improvement out of all our data.
+
+Looking at the key coefficients, we saw the $R^2$ of the assignment groups in our simple_model showed that our supplement groups explained on 5% of the variance in improvement in our data. We also compared means of improvements in the groups and it showed that the control group had the best mean out of all of them. In our multiple hypothesis tests, we weren't able to reject any of our null hypotheses. That is, we could not show that there was a linear relationship between age and that there was no linear relationship between any of our assignment groups.
+
+As far as generalizing the results of our research, we can only do so as far as the sample population of our data. Even though it was a random sample, it was only taken from mostly older people in one city in one island. We also assume this is the reason why age was deemed not important by our F-statistic.
+
+If we were to push this study further, we could collect more data and diversify the ages of volunteers in our sample population. We could also look at different potential supplements and investigate whether they have an effect on improvement. Finally, we could also test caffeine and music again to see if our results were a false-negative(Type II error).
+
+## References
+
+<!-- Cite anything you rely on (e.g., the study design guide, background sources). -->
+
+No references.
+
+## Issues
+
+- ran first test on different days and had to do all test again
+- skewed towards older people
+- WE MUST CHECK CONDITIONS AND SAY MORE ONE WHY WE CHOSE THIS MODEL in Statistical analysis section
